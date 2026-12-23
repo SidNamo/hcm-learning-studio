@@ -1,0 +1,27 @@
+# HCM Studio 기본 설정. 웹의 설정 화면에서 바꾼 값은 DB 에 저장돼 이 파일보다 우선한다.
+compute: {device: auto, fallback: cpu, benchmark_on_startup: true}
+llm: {provider: nvidia, free_endpoint_only: true, model: auto, manual_fallback: false, health_probe_daily: true}
+learning:
+  enabled: false            # 전역 스위치. 모델별 스위치도 따로 켜야 자동 학습이 돈다
+  mode: continuous          # continuous | interval | idle | manual
+  interval_minutes: 5
+  idle_after_seconds: 300
+  workers: 1
+  chat_priority: true
+  verification_required: true
+  min_cycle_gap_seconds: 2
+  cooldown_after_failures: 3
+  cooldown_seconds: 1800
+  exploration_every: 5      # 이 횟수마다 한 번은 가장 적게 시도한 목표를 고른다
+  eval_samples: 20
+  reevaluate_hours: 24
+  regression_drop: 0.1
+  priority: {G: 0.25, U: 0.20, F: 0.20, N: 0.20, C: 0.10, D: 0.05}
+retry: {first_503_immediate: true, subsequent_503_seconds: 5, respect_retry_after: true, chat_retry_budget_seconds: 60, background_session_seconds: 30, circuit_open_after: 60, circuit_cooldown_seconds: 300}
+budget: {rpm: 30, daily_requests: 500, daily_tokens: 300000, concurrency: 2, chat_reserved: 1}
+inference: {max_depth: 32, max_rows: 10000, max_seconds: 2.0}
+storage: {model_quota_bytes: 10737418240, global_quota_bytes: 53687091200, warn_ratio: 0.8, checkpoint_retention: 10, snapshot_every_commits: 100, snapshot_every_seconds: 3600, journal_days: 30, min_free_bytes: 536870912, metrics_raw_days: 7, metrics_days: 90}
+limits: {image_bytes: 20971520, audio_bytes: 52428800, video_bytes: 209715200, import_total_bytes: 2147483648, import_files: 100000, import_ratio: 100, requests_per_minute: 600}
+collab: {max_depth: 6, max_nodes: 12, max_llm_calls: 6, max_seconds: 120, max_tokens: 20000}
+server: {display_tz: Asia/Seoul}
+research: {enabled: false, automatic_candidate_registration: true, automatic_promotion: false}

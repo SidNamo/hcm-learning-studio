@@ -1,0 +1,14 @@
+.git
+data
+key
+backup
+dist
+.env
+**/__pycache__
+tests
+docs
+HCM
+benchmarks
+.venv
+data.*
+*.before-restore-*

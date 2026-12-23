@@ -1,0 +1,4 @@
+# 분기 및 병합
+branch는 선택 checkpoint에서 새 specialist ID 및 독립 설정/큐/상태를 생성. parent revision, common ancestor, 생성 시각, 변경 목표 기록. immutable content-addressed blob 공유 또는 복제 가능; copy-on-write로 원본 변경 금지. 예: Coding→C# 및 Java. 분기 후 별도 교사/커리큘럼/엔진/장치 선택. lineage DAG 및 차이 조회.
+merge는 기본 새 후보 모델 생성. 공통 조상이 있으면 3-way diff, 없으면 명시적 레코드 import 방식. 안정 ID/정규화 내용으로 중복 판별. 사실의 시점/범위/출처 충돌, 규칙 모순, 능력 버전 및 의존성 충돌, 삭제 대 수정 충돌을 탐지. 자동 병합은 호환되고 독립 검증된 비충돌 레코드만; 충돌은 후보 격리 및 관리자 선택/재검증. 단순 최신값 우선 금지. 대상 목표 밖 지식은 선택 제외. 의존성 closure, 파생 결과 무효화 및 재평가. 서로 다른 엔진 버전은 중립 레코드 변환만 기본 지원; 신경망 가중치 산술 병합은 기본 미지원, 별도 연구 검증 필요.
+병합 전 dry-run에서 추가/중복/충돌/삭제/미지원/예상 용량/영향 범위 표시. 원본 두 모델과 checkpoint 보호. staging transaction 및 독립 홀드아웃/회귀 평가, 관리자 승인 후 후보 활성화; 실패 시 원본 유지. hcm_branch_specialist, hcm_diff_specialists, hcm_preview_merge, hcm_merge_specialists, hcm_get_lineage. 동시 변경은 revision CAS로 감지하여 재계획.

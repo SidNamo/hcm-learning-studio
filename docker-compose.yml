@@ -1,0 +1,275 @@
+# HCM Studio. 실행: docker compose up -d   (docker-compose up -d 도 같음)
+# 코드를 갱신했을 때: docker compose up -d --build
+# .env 없이도 동작한다. 비밀 토큰은 init 서비스가 처음 한 번 만든다.
+# 보존할 자료는 모두 ./data 아래에 있다(하위 폴더 설명: docs/OPERATIONS.md). 컨테이너와 이미지를 지워도 남는다.
+#   관리자 토큰 보기: docker compose exec core hcm admin-token
+# docker-compose v1 이 거부하는 최상위 name 은 쓰지 않는다.
+# 선택 profile: gpu, research, media(음성), gen(ComfyUI 연결), code(Node·Java·C# 실행)
+x-base: &base
+  restart: unless-stopped
+  user: "${HCM_UID:-10001}:${HCM_GID:-10001}"
+  read_only: true
+  tmpfs: ["/tmp:size=256m,mode=1777"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: {driver: json-file, options: {max-size: "10m", max-file: "3"}}
+
+x-after-init: &after_init
+  init: {condition: service_completed_successfully}
+
+x-learning: &learning
+  <<: *base
+  networks: [hcm_internal]
+  environment: {HCM_INTERNAL_TOKEN_FILE: /run/secrets-internal/token, HCM_LOG_DIR: /logs}
+  depends_on: *after_init
+  mem_limit: 1g
+  cpus: 2
+  pids_limit: 128
+
+# 네트워크 없음. Core 와는 공유 볼륨의 유닉스 소켓으로만 통신한다.
+x-sandbox: &sandbox
+  <<: *base
+  network_mode: none
+  environment: &sandbox_env
+    HCM_INTERNAL_TOKEN_FILE: /run/secrets-sandbox/token
+    HCM_SANDBOX_CODE_EXEC: "${HCM_SANDBOX_CODE_EXEC:-false}"
+    HCM_NETWORK_NONE: "1"
+  depends_on: *after_init
+  mem_limit: 1g
+  cpus: 1
+  pids_limit: 256
+
+services:
+  # 한 번 돌고 끝난다: 비밀 토큰 준비, 자료 폴더 권한. 이미 있는 값은 바꾸지 않는다.
+  init:
+    build: {context: ., dockerfile: services/core/Dockerfile}
+    image: hcm-studio/init:3.2.1
+    command: ["python", "-m", "hcm_core.admin_tools", "init"]
+    user: "0:0"
+    network_mode: none
+    read_only: true
+    tmpfs: ["/tmp:size=64m,mode=1777"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck: {disable: true}
+    restart: "no"
+    environment:
+      HCM_ADMIN_TOKEN: "${HCM_ADMIN_TOKEN:-}"
+      HCM_INTERNAL_TOKEN: "${HCM_INTERNAL_TOKEN:-}"
+      HCM_SANDBOX_TOKEN: "${HCM_SANDBOX_TOKEN:-}"
+      HCM_LOG_SERVICES: core llm-nvidia learning-hcm-1-0 learning-hcm-1-1 learning-worker engines-cpu gpu-worker research media gen
+      HCM_RUN_UID: "${HCM_UID:-10001}"
+      HCM_RUN_GID: "${HCM_GID:-10001}"
+    volumes:
+      - "${HCM_DATA_DIR:-./data}:/data"
+      - sandbox_sock:/socks/python
+      - sandbox_node_sock:/socks/node
+      - sandbox_java_sock:/socks/java
+      - sandbox_csharp_sock:/socks/csharp
+
+  web:
+    build: {context: ., dockerfile: services/web/Dockerfile}
+    image: hcm-studio/web:3.2.1
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp:size=64m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: {driver: json-file, options: {max-size: "10m", max-file: "3"}}
+    ports: ["${HCM_BIND:-0.0.0.0}:${HCM_PORT:-4000}:8080"]
+    volumes:
+      - "${HCM_TLS_CERT:-/dev/null}:/tls/cert.pem:ro"
+      - "${HCM_TLS_KEY:-/dev/null}:/tls/key.pem:ro"
+    networks: [hcm_front, hcm_internal]
+    depends_on: {core: {condition: service_healthy}}
+    healthcheck: {test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/healthz || wget -q --no-check-certificate -O /dev/null https://127.0.0.1:8080/healthz"], interval: 15s, timeout: 5s, retries: 5}
+    mem_limit: 128m
+
+  core:
+    <<: *base
+    build: {context: ., dockerfile: services/core/Dockerfile}
+    image: hcm-studio/core:3.2.1
+    networks: [hcm_internal]
+    environment:
+      HCM_ADMIN_TOKEN_FILE: /run/secrets-admin/token
+      HCM_INTERNAL_TOKEN_FILE: /run/secrets-internal/token
+      HCM_LOG_DIR: /logs
+      HCM_SANDBOX_TOKEN_FILE: /run/secrets-sandbox/token
+      HCM_MASTER_KEY_FILE: /run/secrets-master/key
+      # 선택: 있으면 첫 실행 때 한 번 공급자로 가져온다. 보통은 웹의 AI 공급자 화면에서 등록한다
+      NVIDIA_API_KEY: "${NVIDIA_API_KEY:-}"
+      NVIDIA_BASE_URL: "${NVIDIA_BASE_URL:-}"
+      HCM_BIND: "${HCM_BIND:-0.0.0.0}"
+      HCM_TLS_CERT: "${HCM_TLS_CERT:-}"
+      HCM_TLS_KEY: "${HCM_TLS_KEY:-}"
+      HCM_TLS_TERMINATED_UPSTREAM: "${HCM_TLS_TERMINATED_UPSTREAM:-false}"
+      HCM_PUBLIC_ORIGIN: "${HCM_PUBLIC_ORIGIN:-http://localhost:4000,http://127.0.0.1:4000}"
+      HCM_DISPLAY_TZ: "${HCM_DISPLAY_TZ:-Asia/Seoul}"
+      HCM_ENGINE_ALLOWED_HOSTS: "${HCM_ENGINE_ALLOWED_HOSTS:-}"
+      HCM_GPU_URL: http://gpu-worker:8000
+      HCM_RESEARCH_URL: http://research:8000
+    volumes:
+      - "${HCM_DATA_DIR:-./data}/db:/data/db"
+      - "${HCM_DATA_DIR:-./data}/blobs:/data/blobs"
+      - "${HCM_DATA_DIR:-./data}/staging:/data/staging"
+      - "${HCM_DATA_DIR:-./data}/backups:/data/backups"
+      - "${HCM_DATA_DIR:-./data}/logs/core:/logs"
+      - "${HCM_DATA_DIR:-./data}/secrets/admin:/run/secrets-admin:ro"
+      - "${HCM_DATA_DIR:-./data}/secrets/master:/run/secrets-master:ro"
+      - "${HCM_DATA_DIR:-./data}/secrets/internal:/run/secrets-internal:ro"
+      - "${HCM_DATA_DIR:-./data}/secrets/sandbox:/run/secrets-sandbox:ro"
+      - ./config:/app/config:ro
+      - ./benchmarks/results:/app/benchmarks/results:ro
+      - sandbox_sock:/run/hcm-sandbox
+      - sandbox_node_sock:/run/hcm-sandbox-node
+      - sandbox_java_sock:/run/hcm-sandbox-java
+      - sandbox_csharp_sock:/run/hcm-sandbox-csharp
+    depends_on: *after_init
+    stop_grace_period: 30s
+    mem_limit: 2g
+    cpus: 2
+    pids_limit: 512
+
+  llm-nvidia:
+    <<: *base
+    build: {context: ., dockerfile: modules/llm/nvidia/1.1.0/Dockerfile}
+    image: hcm-studio/llm-nvidia:1.1.0
+    networks: [hcm_internal, hcm_egress]
+    environment:
+      HCM_INTERNAL_TOKEN_FILE: /run/secrets-internal/token
+      HCM_LOG_DIR: /logs
+      # 로컬 공급자를 허용해도 이 서비스들에는 연결하지 않는다
+      HCM_BLOCKED_HOSTS: core,web,learning-hcm-1-0,learning-hcm-1-1,engines-cpu,media,gen,research,gpu-worker
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["${HCM_DATA_DIR:-./data}/secrets/internal:/run/secrets-internal:ro", "${HCM_DATA_DIR:-./data}/logs/llm-nvidia:/logs"]
+    depends_on: *after_init
+    mem_limit: 512m
+    cpus: 1
+    pids_limit: 128
+
+  learning-hcm-1-0:
+    <<: *learning
+    build: {context: ., dockerfile: modules/learning/hcm/1.0.0/Dockerfile}
+    image: hcm-studio/learning-hcm:1.0.0
+    volumes: ["${HCM_DATA_DIR:-./data}/secrets/internal:/run/secrets-internal:ro", "${HCM_DATA_DIR:-./data}/logs/learning-hcm-1-0:/logs"]
+
+  learning-hcm-1-1:
+    <<: *learning
+    build: {context: ., dockerfile: modules/learning/hcm/1.1.0/Dockerfile}
+    image: hcm-studio/learning-hcm:1.1.0
+    volumes: ["${HCM_DATA_DIR:-./data}/secrets/internal:/run/secrets-internal:ro", "${HCM_DATA_DIR:-./data}/logs/learning-hcm-1-1:/logs"]
+
+  learning-worker:
+    <<: *base
+    build: {context: ., dockerfile: services/worker/Dockerfile}
+    image: hcm-studio/learning-worker:1.0.0
+    networks: [hcm_internal]
+    environment: {HCM_INTERNAL_TOKEN_FILE: /run/secrets-internal/token, HCM_LOG_DIR: /logs, HCM_CORE_URL: "http://core:8000"}
+    volumes: ["${HCM_DATA_DIR:-./data}/secrets/internal:/run/secrets-internal:ro", "${HCM_DATA_DIR:-./data}/logs/learning-worker:/logs"]
+    depends_on: {core: {condition: service_healthy}}
+    mem_limit: 512m
+    cpus: 1
+    pids_limit: 64
+
+  sandbox:
+    <<: *sandbox
+    build: {context: ., dockerfile: services/sandbox/Dockerfile}
+    image: hcm-studio/sandbox:1.0.0
+    volumes: ["sandbox_sock:/run/sock", "${HCM_DATA_DIR:-./data}/secrets/sandbox:/run/secrets-sandbox:ro"]
+
+  engines-cpu:
+    <<: *base
+    build: {context: ., dockerfile: services/engines_cpu/Dockerfile}
+    image: hcm-studio/engines-cpu:1.0.0
+    networks: [hcm_internal]
+    tmpfs: ["/tmp:size=1g,mode=1777"]
+    environment: {HCM_INTERNAL_TOKEN_FILE: /run/secrets-internal/token, HCM_LOG_DIR: /logs}
+    volumes: ["${HCM_DATA_DIR:-./data}/secrets/internal:/run/secrets-internal:ro", "${HCM_DATA_DIR:-./data}/logs/engines-cpu:/logs"]
+    depends_on: *after_init
+    mem_limit: 2g
+    cpus: 2
+    pids_limit: 256
+
+  sandbox-node:
+    <<: *sandbox
+    profiles: [code]
+    build: {context: ., dockerfile: services/sandbox/Dockerfile.node}
+    image: hcm-studio/sandbox-node:1.0.0
+    environment: {<<: *sandbox_env, HCM_SANDBOX_LANGS: node}
+    volumes: ["sandbox_node_sock:/run/sock", "${HCM_DATA_DIR:-./data}/secrets/sandbox:/run/secrets-sandbox:ro"]
+
+  sandbox-java:
+    <<: *sandbox
+    profiles: [code]
+    build: {context: ., dockerfile: services/sandbox/Dockerfile.java}
+    image: hcm-studio/sandbox-java:1.0.0
+    environment: {<<: *sandbox_env, HCM_SANDBOX_LANGS: java}
+    volumes: ["sandbox_java_sock:/run/sock", "${HCM_DATA_DIR:-./data}/secrets/sandbox:/run/secrets-sandbox:ro"]
+
+  sandbox-csharp:
+    <<: *sandbox
+    profiles: [code]
+    build: {context: ., dockerfile: services/sandbox/Dockerfile.csharp}
+    image: hcm-studio/sandbox-csharp:1.0.0
+    environment: {<<: *sandbox_env, HCM_SANDBOX_LANGS: csharp}
+    volumes: ["sandbox_csharp_sock:/run/sock", "${HCM_DATA_DIR:-./data}/secrets/sandbox:/run/secrets-sandbox:ro"]
+
+  gpu-worker:
+    <<: *base
+    profiles: [gpu]
+    build: {context: ., dockerfile: services/gpu_worker/Dockerfile}
+    image: hcm-studio/gpu-worker:1.0.0
+    networks: [hcm_internal]
+    environment: {HCM_INTERNAL_TOKEN_FILE: /run/secrets-internal/token, HCM_LOG_DIR: /logs}
+    volumes: ["${HCM_DATA_DIR:-./data}/secrets/internal:/run/secrets-internal:ro", "${HCM_DATA_DIR:-./data}/logs/gpu-worker:/logs"]
+    depends_on: *after_init
+    deploy: {resources: {reservations: {devices: [{driver: nvidia, count: 1, capabilities: [gpu]}]}}}
+    mem_limit: 4g
+
+  research:
+    <<: *base
+    profiles: [research]
+    build: {context: ., dockerfile: services/research/Dockerfile}
+    image: hcm-studio/research:1.0.0
+    networks: [hcm_internal]
+    environment: {HCM_INTERNAL_TOKEN_FILE: /run/secrets-internal/token, HCM_LOG_DIR: /logs}
+    volumes: ["${HCM_DATA_DIR:-./data}/secrets/internal:/run/secrets-internal:ro", "${HCM_DATA_DIR:-./data}/logs/research:/logs"]
+    depends_on: *after_init
+    mem_limit: 512m
+
+  media:
+    <<: *base
+    profiles: [media]
+    build: {context: ., dockerfile: services/media/Dockerfile}
+    image: hcm-studio/media:1.0.0
+    networks: [hcm_internal]
+    environment: {HCM_INTERNAL_TOKEN_FILE: /run/secrets-internal/token, HCM_LOG_DIR: /logs}
+    volumes: ["${HCM_DATA_DIR:-./data}/media-models:/models:ro", "${HCM_DATA_DIR:-./data}/secrets/internal:/run/secrets-internal:ro", "${HCM_DATA_DIR:-./data}/logs/media:/logs"]
+    depends_on: *after_init
+    mem_limit: 3g
+
+  gen:
+    <<: *base
+    profiles: [gen]
+    build: {context: ., dockerfile: services/gen/Dockerfile}
+    image: hcm-studio/gen:1.0.0
+    networks: [hcm_internal, hcm_gen]
+    environment: {HCM_INTERNAL_TOKEN_FILE: /run/secrets-internal/token, HCM_LOG_DIR: /logs, COMFYUI_URL: "${COMFYUI_URL:-}"}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["./config/workflows:/workflows:ro", "${HCM_DATA_DIR:-./data}/secrets/internal:/run/secrets-internal:ro", "${HCM_DATA_DIR:-./data}/logs/gen:/logs"]
+    depends_on: *after_init
+    mem_limit: 512m
+
+networks:
+  hcm_front: {}
+  hcm_internal: {internal: true}
+  hcm_egress: {}
+  hcm_gen: {}
+
+# 실행 중에만 쓰는 유닉스 소켓. 보존할 자료가 아니다.
+volumes:
+  sandbox_sock: {}
+  sandbox_node_sock: {}
+  sandbox_java_sock: {}
+  sandbox_csharp_sock: {}

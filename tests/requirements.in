@@ -1,0 +1,10 @@
+PyYAML
+fastapi
+httpx
+mcp
+numpy
+opencv-python-headless
+pydantic
+python-multipart
+uvicorn
+pytest

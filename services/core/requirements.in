@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+httpx
+pydantic
+PyYAML
+mcp
+python-multipart
+cryptography

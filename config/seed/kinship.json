@@ -1,0 +1,24 @@
+{
+ "name": "kinship",
+ "source": "관계 이름과 뜻(사실은 없음). 규칙은 학습으로 얻는다",
+ "closed": [],
+ "predicates": [
+  {"name": "parent", "label": "부모", "arity": 2, "aliases": ["parent"], "doc": "parent(X,Y): X 는 Y 의 부모", "possessor_arg": 1},
+  {"name": "male", "label": "남성", "arity": 1, "aliases": [], "doc": "male(X): X 는 남성"},
+  {"name": "female", "label": "여성", "arity": 1, "aliases": [], "doc": "female(X): X 는 여성"},
+  {"name": "father", "label": "아버지", "arity": 2, "aliases": ["아빠"], "doc": "father(X,Y): X 는 Y 의 아버지", "possessor_arg": 1},
+  {"name": "mother", "label": "어머니", "arity": 2, "aliases": ["엄마"], "doc": "mother(X,Y): X 는 Y 의 어머니", "possessor_arg": 1},
+  {"name": "child", "label": "자녀", "arity": 2, "aliases": ["자식", "아이"], "doc": "child(X,Y): X 는 Y 의 자녀", "possessor_arg": 1},
+  {"name": "grandparent", "label": "조부모", "arity": 2, "aliases": ["조부", "할머니할아버지"], "doc": "grandparent(X,Y): X 는 Y 의 조부모", "possessor_arg": 1},
+  {"name": "grandchild", "label": "손주", "arity": 2, "aliases": ["손자", "손녀"], "doc": "grandchild(X,Y): X 는 Y 의 손주", "possessor_arg": 1},
+  {"name": "ancestor", "label": "조상", "arity": 2, "aliases": ["선조"], "doc": "ancestor(X,Y): X 는 Y 의 조상", "possessor_arg": 1},
+  {"name": "descendant", "label": "후손", "arity": 2, "aliases": [], "doc": "descendant(X,Y): X 는 Y 의 후손", "possessor_arg": 1},
+  {"name": "sibling", "label": "형제자매", "arity": 2, "aliases": ["형제", "자매", "남매"], "doc": "sibling(X,Y): X 와 Y 는 부모가 하나 이상 같은 서로 다른 사람", "possessor_arg": 1},
+  {"name": "uncle", "label": "삼촌", "arity": 2, "aliases": [], "doc": "uncle(X,Y): X 는 Y 의 부모의 남자 형제", "possessor_arg": 1},
+  {"name": "aunt", "label": "이모고모", "arity": 2, "aliases": [], "doc": "aunt(X,Y): X 는 Y 의 부모의 여자 형제", "possessor_arg": 1},
+  {"name": "cousin", "label": "사촌", "arity": 2, "aliases": [], "doc": "cousin(X,Y): X 의 부모와 Y 의 부모가 형제자매", "possessor_arg": 1}
+ ],
+ "facts": [
+  
+ ]
+}

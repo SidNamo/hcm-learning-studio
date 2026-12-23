@@ -1,0 +1,12 @@
+{
+  "id": "openai-compatible",
+  "title": "OpenAI 호환 서버",
+  "description": "Ollama, LM Studio, vLLM 등 /v1/models 와 /v1/chat/completions 를 제공하는 서버.",
+  "protocol": "openai",
+  "evidence_hint": "제공자의 공식 요금 페이지 주소를 적으세요. 내 컴퓨터의 로컬 서버라면 그 서버 주소를 적어도 됩니다.",
+  "fields": [
+    {"name": "base_url", "label": "API 주소", "type": "url", "required": true, "placeholder": "http://host.docker.internal:11434/v1", "help": "보통 /v1 로 끝납니다. HCM 이 도는 컴퓨터의 서버는 localhost 대신 host.docker.internal 로 적고 '로컬 공급자 허용'을 켜세요."},
+    {"name": "api_key", "label": "API 키", "type": "password", "secret": true, "required": false, "help": "키가 필요 없는 로컬 서버라면 비워 둡니다."},
+    {"name": "headers", "label": "추가 헤더", "type": "headers", "secret": true, "required": false, "advanced": true, "placeholder": "X-Team: my-team", "help": "한 줄에 하나씩 '이름: 값'. 값은 키와 똑같이 암호화해 보관합니다."}
+  ]
+}

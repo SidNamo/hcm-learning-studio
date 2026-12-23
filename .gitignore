@@ -1,0 +1,15 @@
+key/
+backup/
+.env
+.env.*
+!.env.example
+data/
+*.db
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+*.hcm.zip
+docker-compose.override.yml
+compose.override.yaml
+/data.*

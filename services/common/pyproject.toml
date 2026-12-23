@@ -1,0 +1,10 @@
+[project]
+name = "hcm-common"
+version = "1.0.0"
+description = "HCM Studio 공용 계약·언어·검증 라이브러리 (외부 의존성 없음)"
+requires-python = ">=3.12"
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+[tool.setuptools]
+packages = ["hcm_common"]

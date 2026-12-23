@@ -1,0 +1,7 @@
+# 아키텍처 및 배포
+브라우저/외부 MCP → web/core → registry/router/orchestrator → NVIDIA provider 및 learning modules → 검증/저장소/sandbox. Core가 SQLite의 단일 쓰기 소유자이며 모듈은 내부 API를 사용한다. 채팅과 백그라운드 작업은 독립 큐 및 동시성 제한을 적용한다.
+기본 서비스: web(역방향 프록시 포함), core(API/MCP/저장소/스케줄러 리더), llm-nvidia, learning-hcm-1-0, learning-hcm-1-1, learning-worker, sandbox, engines-cpu. 선택 서비스: learning-v2(예약), gpu-worker, research, media, gen. 학습 모듈은 무상태 계산기이고 commit은 Core만 한다(23 C02). 스케줄러는 단일 리더 또는 DB lease로 중복 실행 방지. 초기 두 학습 버전은 실제 다른 추론/학습 기능을 구현하고 비교 가능하게 한다.
+compose.yaml, .env.example, services/, modules/llm/nvidia/1.0.0/, modules/learning/hcm/{1.0.0,1.1.0}/, config/, data/, scripts/, tests/, benchmarks/. 모듈마다 Dockerfile, manifest, 의존성 잠금, 테스트 제공. AMD64/ARM64 CPU 이미지 지원; GPU는 지원되는 NVIDIA 런타임/아키텍처에 한정. 기본 compose는 GPU 없이 시작. gpu/research profiles 제공. GPU profile 미지원 시 명시적 오류와 CPU 실행 안내.
+외부 기본 포트 3000 하나에 /, /api, /v1, /mcp 라우팅. 내부 포트 미공개. 기본 localhost 바인딩, 원격 공개 시 인증/TLS 설정 필수. healthcheck, restart policy, readiness, graceful shutdown, 리소스 제한, 영구 볼륨, 백업/복원 제공. docker compose up -d --build 및 down 후 데이터 보존. 호스트 Docker socket을 서비스에 제공하지 않는다. 모듈 추가는 운영자 실행 CLI가 manifest 검증 후 compose override 생성 및 실행; 웹에서는 등록/전환/상태 관리, 이미지 설치는 승인된 호스트 작업으로 분리. Compose 자체 자동 발견을 가정하지 않는다.
+
+v3: specialist registry/curriculum/lineage/metrics/portability는 Core 내 모듈로 구성, 전문 모델별 컨테이너 강제 금지. 실행/평가 엔진은 필요 시 별도 격리 서비스/profile. 영구 저장소에 specialists, blobs, artifacts, journals, metrics, exports staging 영역 추가. CPU 기본 배포에서 무거운 생성 가중치 자동 다운로드 금지.

@@ -1,0 +1,4 @@
+# 모니터링 및 성장 지표
+웹 전체/모델별 상세: 현재 학습 주제, 작업 단계, 대기/실행/재시도/검증/실패/완료, 실제 단계별 시간, 누적 active 학습 시간과 wall time, 목표 통과 수/커리큘럼 revision, 검증 지식/관계/규칙/능력/후보 수, 모델 용량, 교사/엔진/장치, 최근 checkpoint, 학습 로그. SSE 또는 polling으로 갱신, 재연결 시 cursor로 복구. 진행률은 실제 완료 단위가 있을 때만, 없으면 단계/경과 시간 표시. 가상 수치 금지.
+시계열: 학습 전후 독립/협력 추론, 신규 문제 일반화, abstain/지원 범위, 회귀, 검증 통과율, 중복률, API 호출/토큰/503/429/지연/성공률, CPU/RAM/GPU/VRAM/디스크. 시간/MB/API 호출/토큰당 신규 능력 및 성능 변화; 분모 0은 N/A. 비교는 동일 평가 revision/예산/조건, 표본 수와 불확실성 표시. 다른 분야 점수 직접 순위화 금지. 계측값/추정값/미지원 구분; 공유 worker 자원은 정확한 모델별 귀속 불가 시 표시. 시계열 보존/다운샘플/CSV JSON 보고서 다운로드. 로그 secret 제거 및 권한 검사.
+MCP: hcm_list_specialists, hcm_get_learning_progress, hcm_get_model_size, hcm_get_curriculum, hcm_get_learning_history, hcm_get_model_metrics, hcm_get_model_growth, hcm_get_resource_usage, hcm_get_api_statistics, hcm_compare_specialists, hcm_get_storage_usage, hcm_export_model_report. 조회는 페이지네이션/기간/모델 ID 필터 제공.

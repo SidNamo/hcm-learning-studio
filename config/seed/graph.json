@@ -1,0 +1,15 @@
+{
+ "name": "graph",
+ "source": "관계 이름과 뜻(사실은 없음). 규칙은 학습으로 얻는다",
+ "closed": [],
+ "predicates": [
+  {"name": "edge", "label": "간선", "arity": 2, "aliases": [], "doc": "edge(X,Y): X 에서 Y 로 가는 방향 간선"},
+  {"name": "reachable", "label": "도달가능", "arity": 2, "aliases": [], "doc": "reachable(X,Y): X 에서 간선을 하나 이상 따라가 Y 에 닿는다"},
+  {"name": "two_step", "label": "두걸음", "arity": 2, "aliases": [], "doc": "two_step(X,Y): 간선 두 개로 X 에서 Y 로 간다"},
+  {"name": "mutual", "label": "상호연결", "arity": 2, "aliases": [], "doc": "mutual(X,Y): 서로 간선이 있다"},
+  {"name": "co_target", "label": "공동목표", "arity": 2, "aliases": [], "doc": "co_target(X,Y): 서로 다른 X, Y 가 같은 노드로 간선을 보낸다"}
+ ],
+ "facts": [
+  
+ ]
+}

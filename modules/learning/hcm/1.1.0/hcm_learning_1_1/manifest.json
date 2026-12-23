@@ -1,0 +1,37 @@
+{
+  "interface_version": "1.0",
+  "schema_version": "1",
+  "image_digest": null,
+  "id": "learning-hcm-1.1.0",
+  "type": "learning",
+  "version": "1.1.0",
+  "service": "learning-hcm-1-1",
+  "endpoint": "http://learning-hcm-1-1:8000",
+  "capabilities": [
+    "graph_path",
+    "unit_convert",
+    "datalog_forward",
+    "datalog_backward",
+    "arith",
+    "linear_solve",
+    "identity",
+    "capability_call",
+    "capability_nested_call",
+    "capability_synthesis",
+    "rule_induction"
+  ],
+  "devices": [
+    "cpu"
+  ],
+  "dependencies": [
+    "requirements.lock"
+  ],
+  "compatibility": {
+    "core": ">=1.0,<2",
+    "interface": "1.x",
+    "schema": [
+      "1"
+    ]
+  },
+  "egress": false
+}

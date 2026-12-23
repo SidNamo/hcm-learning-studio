@@ -1,0 +1,209 @@
+{
+ "finished_at": "2026-12-23T06:53:46Z",
+ "python": "3.12.3",
+ "arch": "x86_64",
+ "tests": [
+  {
+   "id": "tests/e2e/test_compose.py::test_starts_healthy_without_gpu",
+   "outcome": "passed",
+   "seconds": 0.23,
+   "accept": [
+    "A01"
+   ],
+   "why": null
+  },
+  {
+   "id": "tests/e2e/test_compose.py::test_single_port_routes",
+   "outcome": "passed",
+   "seconds": 0.025,
+   "accept": [
+    "A01",
+    "A06"
+   ],
+   "why": null
+  },
+  {
+   "id": "tests/e2e/test_compose.py::test_network_isolation",
+   "outcome": "passed",
+   "seconds": 0.952,
+   "accept": [
+    "A08",
+    "A19"
+   ],
+   "why": null
+  },
+  {
+   "id": "tests/e2e/test_compose.py::test_container_hardening",
+   "outcome": "passed",
+   "seconds": 1.197,
+   "accept": [
+    "A19"
+   ],
+   "why": null
+  },
+  {
+   "id": "tests/e2e/test_compose.py::test_autonomous_learning_runs_without_browser_and_survives_restart",
+   "outcome": "passed",
+   "seconds": 42.185,
+   "accept": [
+    "A10",
+    "A24",
+    "A38"
+   ],
+   "why": null
+  },
+  {
+   "id": "tests/e2e/test_compose.py::test_down_up_keeps_data",
+   "outcome": "passed",
+   "seconds": 33.684,
+   "accept": [
+    "A01",
+    "A18"
+   ],
+   "why": null
+  },
+  {
+   "id": "tests/e2e/test_compose.py::test_real_engines_in_containers",
+   "outcome": "passed",
+   "seconds": 0.361,
+   "accept": [
+    "A24"
+   ],
+   "why": null
+  },
+  {
+   "id": "tests/e2e/test_compose.py::test_auth_cannot_be_turned_off",
+   "outcome": "passed",
+   "seconds": 2.833,
+   "accept": [
+    "A19"
+   ],
+   "why": null
+  },
+  {
+   "id": "tests/e2e/test_compose.py::test_tls",
+   "outcome": "passed",
+   "seconds": 46.927,
+   "accept": [
+    "A19"
+   ],
+   "why": null
+  },
+  {
+   "id": "tests/e2e/test_compose.py::test_web_ui_in_browser",
+   "outcome": "passed",
+   "seconds": 17.517,
+   "accept": [
+    "A17"
+   ],
+   "why": null
+  },
+  {
+   "id": "tests/e2e/test_compose.py::test_providers_survive_restart_and_keys_stay_encrypted",
+   "outcome": "passed",
+   "seconds": 33.943,
+   "accept": [
+    "A03",
+    "A18",
+    "A19"
+   ],
+   "why": null
+  },
+  {
+   "id": "tests/e2e/test_compose.py::test_backup_and_restore_scripts_are_consistent",
+   "outcome": "passed",
+   "seconds": 0.201,
+   "accept": [
+    "A18"
+   ],
+   "why": null
+  },
+  {
+   "id": "tests/e2e/test_compose.py::test_optional_code_profile",
+   "outcome": "passed",
+   "seconds": 11.052,
+   "accept": [
+    "A24"
+   ],
+   "why": null
+  },
+  {
+   "id": "tests/e2e/test_compose.py::test_optional_media_profile",
+   "outcome": "passed",
+   "seconds": 6.795,
+   "accept": [
+    "A24"
+   ],
+   "why": null
+  },
+  {
+   "id": "tests/e2e/test_compose.py::test_optional_research_and_gen_profiles",
+   "outcome": "passed",
+   "seconds": 8.674,
+   "accept": [
+    "A21"
+   ],
+   "why": null
+  },
+  {
+   "id": "tests/e2e/test_fresh_clone.py::test_up_without_env_then_down_up_keeps_data_and_token[v2]",
+   "outcome": "passed",
+   "seconds": 53.329,
+   "accept": [
+    "A01",
+    "A18",
+    "A19"
+   ],
+   "why": null
+  },
+  {
+   "id": "tests/e2e/test_fresh_clone.py::test_up_without_env_then_down_up_keeps_data_and_token[v1]",
+   "outcome": "passed",
+   "seconds": 64.182,
+   "accept": [
+    "A01",
+    "A18",
+    "A19"
+   ],
+   "why": null
+  },
+  {
+   "id": "tests/e2e/test_fresh_clone.py::test_external_bind_without_tls_starts_with_warning_and_still_needs_token[v2]",
+   "outcome": "passed",
+   "seconds": 16.907,
+   "accept": [
+    "A19"
+   ],
+   "why": null
+  },
+  {
+   "id": "tests/e2e/test_fresh_clone.py::test_external_bind_without_tls_starts_with_warning_and_still_needs_token[v1]",
+   "outcome": "passed",
+   "seconds": 19.628,
+   "accept": [
+    "A19"
+   ],
+   "why": null
+  },
+  {
+   "id": "tests/e2e/test_fresh_clone.py::test_prepare_script_then_plain_up[v2]",
+   "outcome": "passed",
+   "seconds": 16.398,
+   "accept": [
+    "A01",
+    "A18"
+   ],
+   "why": null
+  },
+  {
+   "id": "tests/e2e/test_fresh_clone.py::test_prepare_script_then_plain_up[v1]",
+   "outcome": "passed",
+   "seconds": 19.559,
+   "accept": [
+    "A01",
+    "A18"
+   ],
+   "why": null
+  }
+ ]
+}

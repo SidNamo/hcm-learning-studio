@@ -1,0 +1,6 @@
+fastapi
+uvicorn
+httpx
+httpcore
+certifi
+PyYAML

@@ -1,0 +1,13 @@
+# 운영자가 관리하는 "무료 확인" 허용 목록 (23 C04).
+# 여기 있는 모델과 실제 /v1/models 목록의 교집합만 verified_free 로 쓴다.
+# 근거(NVIDIA 공식 페이지의 Free Endpoint 표시)를 직접 확인한 항목만 추가한다. 추측으로 넣지 않는다.
+#
+# 형식:
+#   - model_id: "제공자/모델"        # /v1/models 가 돌려주는 id 그대로
+#     evidence_url: "https://..."   # 무료임을 확인한 공식 페이지
+#     checked_on: "YYYY-MM-DD"
+#     checked_by: "확인자"
+#     roles: [chat, teacher]        # 선택. 비우면 모든 역할
+#
+# 이 저장소를 만든 환경에서는 NVIDIA 사이트에 접근할 수 없어 확인한 항목이 없다. 그래서 비워 둔다.
+models: []

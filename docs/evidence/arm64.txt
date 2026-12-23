@@ -1,0 +1,19 @@
+# ARM64 에뮬레이션 확인 (QEMU, 실제 ARM64 장비가 아님)
+Wed Dec 23 04:06:57 UTC 2026
+$ core 컨테이너 uname -m / python
+aarch64 3.12.16
+learning aarch64
+$ hcm import move.zip (AMD64 에서 내보낸 파일)
+{'reverified': {'verified': 17, 'candidate': 0, 'rejected': 0}, 'objectives': {'factorial': True, 'grandparent': True, 'squares': True}, 'engine': 'learning-hcm-1.1.0', 'summary': '가져왔습니다: 다시 검증 통과 17 · 보류 0 · 거부 0. 자동 학습은 꺼져 있습니다'}
+$ hcm infer 'factorial(7) 계산'
+ARM64:   "content": "5040",
+AMD64:   "content": "5040",
+$ hcm infer 'squares([3,-4]) 계산'
+ARM64:   "content": "[9, 16]",
+AMD64:   "content": "[9, 16]",
+$ hcm infer '2x+3=7 풀어줘'
+ARM64:   "content": "x = 2",
+AMD64:   "content": "x = 2",
+$ ARM64 에서 다시 내보내 AMD64 로 가져오기
+  "summary": "가져왔습니다: 다시 검증 통과 17 · 보류 0 · 거부 0. 자동 학습은 꺼져 있습니다"
+빌드·실행한 이미지: core, learning-hcm 1.0.0/1.1.0, learning-worker. 나머지 이미지의 ARM64 빌드는 확인하지 않음

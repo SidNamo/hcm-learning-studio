@@ -1,0 +1,12 @@
+# e2e 전용: 가짜 NVIDIA 서버와 가짜 OpenAI 호환 서버. 공급자 등록은 시험이 웹·API 로 한다. 운영에는 쓰지 않는다.
+services:
+  fake-nvidia:
+    image: hcm-studio/learning-worker:1.0.0
+    command: ["python", "/fake/nvidia_fake.py", "8099"]
+    volumes: ["./tests/fakes:/fake:ro"]
+    networks: [hcm_egress]
+  fake-openai:
+    image: hcm-studio/learning-worker:1.0.0
+    command: ["python", "/fake/nvidia_fake.py", "8098", "qwen-local,llama-local", "zq7-e2e-openai-key-5521"]
+    volumes: ["./tests/fakes:/fake:ro"]
+    networks: [hcm_egress]

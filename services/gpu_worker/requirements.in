@@ -1,0 +1,4 @@
+fastapi
+uvicorn
+numpy
+cupy-cuda12x[ctk]

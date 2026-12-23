@@ -1,0 +1,13 @@
+{
+  "id": "nvidia",
+  "title": "NVIDIA",
+  "description": "NVIDIA API 카탈로그(build.nvidia.com). 키 하나로 여러 모델을 씁니다.",
+  "protocol": "openai",
+  "docs_url": "https://build.nvidia.com",
+  "free_list": "nvidia_free_models.yaml",
+  "evidence_hint": "NVIDIA 공식 모델 페이지에서 Free Endpoint 표시를 직접 확인한 뒤 그 주소를 적으세요.",
+  "fields": [
+    {"name": "api_key", "label": "API 키", "type": "password", "secret": true, "required": true, "placeholder": "nvapi-…", "help": "build.nvidia.com 에서 발급합니다."},
+    {"name": "base_url", "label": "API 주소", "type": "url", "required": true, "default": "https://integrate.api.nvidia.com/v1", "advanced": true, "help": "보통 바꾸지 않습니다. 직접 운영하는 NIM 서버라면 그 주소를 적습니다."}
+  ]
+}

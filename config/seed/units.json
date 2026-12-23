@@ -1,0 +1,30 @@
+{
+ "name": "units",
+ "source": "SI 정의와 국제 야드·파운드 협정(1959)의 정의값. 이웃 단위 사이의 계수만 담는다",
+ "closed": [],
+ "predicates": [
+  {"name": "unit_factor", "label": "단위계수", "arity": 3, "doc": "unit_factor(A,B,K): 1 A = K B"}
+ ],
+ "facts": [
+  ["unit_factor", ["km", "m", 1000]],
+  ["unit_factor", ["m", "cm", 100]],
+  ["unit_factor", ["cm", "mm", 10]],
+  ["unit_factor", ["ft", "inch", 12]],
+  ["unit_factor", ["yd", "ft", 3]],
+  ["unit_factor", ["mile", "yd", 1760]],
+  ["unit_factor", ["inch", "cm", {"$q": "127/50"}]],
+  ["unit_factor", ["t", "kg", 1000]],
+  ["unit_factor", ["kg", "g", 1000]],
+  ["unit_factor", ["g", "mg", 1000]],
+  ["unit_factor", ["lb", "oz", 16]],
+  ["unit_factor", ["lb", "g", {"$q": "45359237/100000"}]],
+  ["unit_factor", ["week", "day", 7]],
+  ["unit_factor", ["day", "h", 24]],
+  ["unit_factor", ["h", "min", 60]],
+  ["unit_factor", ["min", "s", 60]],
+  ["unit_factor", ["gib", "mib", 1024]],
+  ["unit_factor", ["mib", "kib", 1024]],
+  ["unit_factor", ["kib", "byte", 1024]],
+  ["unit_factor", ["byte", "bit", 8]]
+ ]
+}

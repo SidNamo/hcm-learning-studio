@@ -1,0 +1,241 @@
+#!/usr/bin/env python3
+"""HCM Studio 명령줄 도구. 표준 라이브러리만 쓰므로 호스트 어디서나 실행된다.
+
+  저장소 폴더에서 실행하면 떠 있는 core 에서 토큰을 읽는다. 다른 곳에서는
+  export HCM_URL=http://127.0.0.1:4000  HCM_TOKEN=<토큰>
+  scripts/hcm status
+  scripts/hcm specialist create --name "C# 전문가" --goal "너는 C# 코딩에 특화된 모델이다"
+  scripts/hcm export <모델> -o model.zip ; scripts/hcm import model.zip [--dry-run]
+"""
+import argparse
+import json
+import os
+import pathlib
+import sys
+import time
+import urllib.error
+import urllib.request
+import uuid
+
+
+def token_file():
+    f = os.environ.get("HCM_ADMIN_TOKEN_FILE")
+    return pathlib.Path(f).read_text().strip() if f and os.path.isfile(f) else None
+
+
+def from_container():
+    """호스트에서 실행할 때: 떠 있는 core 컨테이너에서 관리자 토큰을 읽는다."""
+    import shutil
+    import subprocess
+    root = pathlib.Path(__file__).resolve().parent.parent
+    if not (root / "docker-compose.yml").exists():
+        return None
+    for c in (["docker", "compose"], ["docker-compose"]):
+        if shutil.which(c[0]):
+            r = subprocess.run([*c, "exec", "-T", "core", "hcm", "admin-token"], cwd=root, capture_output=True, text=True)
+            if r.returncode == 0:
+                return r.stdout.strip()
+    return None
+
+
+def env():
+    f = pathlib.Path(__file__).resolve().parent.parent / ".env"
+    d = {}
+    if f.exists():
+        for l in f.read_text().splitlines():
+            if "=" in l and not l.lstrip().startswith("#"):
+                k, v = l.split("=", 1)
+                d[k.strip()] = v.strip().strip('"')
+    url = os.environ.get("HCM_URL") or f"{'https' if d.get('HCM_TLS_CERT') else 'http'}://{'127.0.0.1' if d.get('HCM_BIND', '') in ('127.0.0.1', '0.0.0.0', '') else d['HCM_BIND']}:{d.get('HCM_PORT') or 4000}"
+    tok = os.environ.get("HCM_TOKEN") or token_file() or d.get("HCM_ADMIN_TOKEN") or from_container()
+    if not tok:
+        sys.exit("토큰을 찾지 못했습니다. HCM_TOKEN 을 지정하거나, 저장소 폴더에서 docker compose up -d 가 된 상태로 실행하세요")
+    return url.rstrip("/"), tok
+
+
+def call(method, path, body=None, raw=None, ctype="application/json", binary=False):
+    url, tok = env()
+    data = raw if raw is not None else json.dumps(body).encode() if body is not None else None
+    r = urllib.request.Request(url + path, data=data, method=method, headers={"Authorization": f"Bearer {tok}", **({"Content-Type": ctype} if data is not None else {})})
+    host = url.split("//", 1)[1].split(":")[0]
+    op = urllib.request.build_opener(urllib.request.ProxyHandler({})) if host in ("127.0.0.1", "localhost") else urllib.request.build_opener()
+    try:
+        with op.open(r, timeout=600) as x:
+            d = x.read()
+            return d if binary else json.loads(d or b"{}")
+    except urllib.error.HTTPError as e:
+        try:
+            m = json.loads(e.read())["error"]
+            sys.exit(f"오류 {e.code} [{m['code']}] {m['message']}" + (f"\n{json.dumps(m['details'], ensure_ascii=False)}" if m.get("details") else ""))
+        except (ValueError, KeyError, TypeError):
+            sys.exit(f"오류 {e.code}")
+    except urllib.error.URLError as e:
+        sys.exit(f"연결할 수 없습니다: {url} ({e.reason})")
+
+
+def out(x):
+    print(json.dumps(x, ensure_ascii=False, indent=2))
+
+
+def job(j, wait=True):
+    i = j.get("id") or j["job_id"]
+    seen = 0
+    while wait:
+        j = call("GET", f"/api/jobs/{i}")
+        for e in j["events"]:
+            if e["seq"] > seen:
+                seen = e["seq"]
+                print(f"· {e['type']} {e['message'] or ''}", file=sys.stderr)
+        if j["status"] in ("completed", "failed", "rejected", "cancelled"):
+            if j["status"] != "completed":
+                sys.exit(f"작업 {j['status']}: {j['error']}")
+            return j["result"]
+        time.sleep(0.5)
+    return j
+
+
+def upload(path):
+    b = uuid.uuid4().hex
+    d = pathlib.Path(path).read_bytes()
+    raw = f'--{b}\r\nContent-Disposition: form-data; name="file"; filename="import.zip"\r\nContent-Type: application/zip\r\n\r\n'.encode() + d + f"\r\n--{b}--\r\n".encode()
+    return call("POST", "/api/import/upload", raw=raw, ctype=f"multipart/form-data; boundary={b}")
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    s = p.add_subparsers(dest="cmd", required=True)
+    add = lambda n, h, *args: [q := s.add_parser(n, help=h), [q.add_argument(*a, **k) for a, k in args], q][-1]
+    A = lambda *a, **k: (a, k)
+    add("admin-token", "관리자 토큰 출력(core 컨테이너나 저장소 폴더에서)")
+    add("status", "전체 상태"), add("storage", "저장량"), add("modules", "모듈 목록"), add("engines", "엔진 목록")
+    add("infer", "질문하기", A("text"), A("--mode", default="auto"), A("--specialist", default="auto"), A("--llm", default="auto"))
+    add("specialist", "전문 모델", A("act", choices=["list", "show", "create", "update", "delete", "default", "activate"]), A("id", nargs="?"), A("--name"), A("--goal"), A("--engine"), A("--sharing"), A("--confirm"))
+    add("curriculum", "커리큘럼", A("id"))
+    add("learn", "학습 제어", A("act", choices=["start", "pause", "once", "status"]), A("id"), A("--mode"), A("--objective"))
+    add("eval", "평가 실행", A("id"), A("--family", action="append"), A("-n", type=int, default=20), A("--seed", type=int, default=0))
+    add("checkpoint", "체크포인트", A("act", choices=["list", "create"]), A("id"), A("--name"), A("--protect", action="store_true"))
+    add("restore", "시점 복원", A("act", choices=["preview", "run"]), A("id"), A("--time"), A("--checkpoint"), A("--revision", type=int), A("--in-place", action="store_true"), A("--name"))
+    add("branch", "분기", A("id"), A("--name"), A("--goal"), A("--checkpoint"))
+    add("diff", "비교", A("a"), A("b"))
+    add("merge", "병합", A("act", choices=["preview", "run"]), A("a"), A("b"), A("--name"), A("--choose", action="append", default=[], help="레코드id=a|b|skip"))
+    add("lineage", "계보", A("id", nargs="?"))
+    add("export", "ZIP 내보내기", A("id"), A("-o", "--output", required=True), A("--checkpoint"))
+    add("import", "ZIP 가져오기", A("file"), A("--name"), A("--dry-run", action="store_true"))
+    add("approvals", "승인함", A("act", nargs="?", choices=["list", "approve", "reject"], default="list"), A("id", nargs="?"))
+    add("jobs", "작업 목록"), add("job", "작업 상세", A("id")), add("cancel", "작업 취소", A("id"))
+    add("module", "모듈 등록·전환", A("act", choices=["register", "check", "experiment", "approve", "activate", "remove", "rollback"]), A("id", nargs="?"), A("--manifest"), A("--url"))
+    add("backup", "백업", A("act", choices=["create", "list", "verify"]), A("name", nargs="?"))
+    add("key", "API 키", A("act", choices=["list", "create", "revoke"]), A("id", nargs="?"), A("--name"), A("--role", default="user"))
+    add("set", "설정 변경", A("key"), A("value"))
+    add("provider", "AI 공급자 관리(키는 입력창이나 --key-stdin 으로만 받음)", A("act", choices=["kinds", "list", "add", "test", "set", "delete"]), A("id", nargs="?"), A("--kind", default="nvidia"), A("--name"), A("--base-url"), A("--allow-local", action="store_true", default=None), A("--key", action="store_true", help="키를 물어봄"), A("--key-stdin", action="store_true"), A("--enable", action="store_true"), A("--disable", action="store_true"), A("--save-anyway", action="store_true"), A("--reassign", choices=["auto"]))
+    add("llm", "LLM 관리", A("act", choices=["list", "refresh", "evidence", "probe"]), A("model", nargs="?"), A("--url"), A("--by"))
+    add("dataset", "데이터셋 등록", A("file"), A("--approve", action="store_true"))
+    add("benchmark-devices", "장치 실측")
+    o = p.parse_args()
+    g, S = lambda x: call("GET", x), "/api/specialists"
+    opt = lambda **k: {a: b for a, b in k.items() if b is not None}
+    c = o.cmd
+    if c == "admin-token":
+        print(env()[1])
+    elif c == "status":
+        out(g("/api/overview"))
+    elif c in ("storage", "modules", "engines", "jobs"):
+        out(g({"storage": "/api/metrics/storage"}.get(c, f"/api/{c}")))
+    elif c == "infer":
+        r = call("POST", "/api/infer", {"text": o.text, "mode": o.mode, "specialist_id": o.specialist, "llm_model": o.llm})
+        out({k: r.get(k) for k in ("content", "route", "why", "llm_calls", "revision", "abstained", "proof", "error")})
+    elif c == "specialist":
+        if o.act == "list":
+            out([{k: x[k] for k in ("id", "name", "status", "engine", "revision")} for x in g(S)["items"]])
+        elif o.act == "create":
+            out(call("POST", S, opt(name=o.name, goal=o.goal, engine=o.engine, sharing=o.sharing)))
+        elif o.act == "show":
+            out(g(f"{S}/{o.id}"))
+        elif o.act == "update":
+            out(call("PATCH", f"{S}/{o.id}", opt(name=o.name, goal=o.goal, engine=o.engine, sharing=o.sharing)))
+        elif o.act == "delete":
+            from urllib.parse import quote
+            out(call("DELETE", f"{S}/{o.id}?confirm={quote(o.confirm or '')}"))
+        else:
+            out(call("POST", f"{S}/{o.id}/{o.act}", {}))
+    elif c == "curriculum":
+        out(g(f"{S}/{o.id}/curriculum"))
+    elif c == "learn":
+        out(g(f"{S}/{o.id}/learning") if o.act == "status" else job(call("POST", f"{S}/{o.id}/learning/run", opt(objective=o.objective))) if o.act == "once" else call("POST", f"{S}/{o.id}/learning/{o.act}", opt(mode=o.mode)))
+    elif c == "eval":
+        out(job(call("POST", f"{S}/{o.id}/evaluate", opt(families=o.family, n=o.n, seed=o.seed))))
+    elif c == "checkpoint":
+        out(g(f"{S}/{o.id}/checkpoints") if o.act == "list" else call("POST", f"{S}/{o.id}/checkpoints", {**opt(name=o.name), "protected": o.protect}))
+    elif c == "restore":
+        b = opt(time=o.time, checkpoint_id=o.checkpoint, revision=o.revision, name=o.name)
+        out(call("POST", f"{S}/{o.id}/restore/preview", b) if o.act == "preview" else job(call("POST", f"{S}/{o.id}/restore", {**b, "in_place": o.in_place})))
+    elif c == "branch":
+        out(call("POST", f"{S}/{o.id}/branch", opt(name=o.name, goal=o.goal, checkpoint_id=o.checkpoint)))
+    elif c == "diff":
+        out(g(f"/api/diff?a={o.a}&b={o.b}"))
+    elif c == "merge":
+        b = {"a": o.a, "b": o.b, "choices": dict(x.split("=", 1) for x in o.choose), **opt(name=o.name)}
+        out(call("POST", "/api/merge/preview", b) if o.act == "preview" else job(call("POST", "/api/merge", b)))
+    elif c == "lineage":
+        out(g("/api/lineage" + (f"?specialist_id={o.id}" if o.id else "")))
+    elif c == "export":
+        r = job(call("POST", f"{S}/{o.id}/export", opt(checkpoint_id=o.checkpoint)))
+        d = call("GET", f"/api/artifacts/{r['artifact_id']}/download", binary=True)
+        pathlib.Path(o.output).write_bytes(d)
+        out({**r, "file": o.output})
+    elif c == "import":
+        u = upload(o.file)
+        out(u["preview"] if o.dry_run else job(call("POST", "/api/import", {"artifact_id": u["artifact_id"], **opt(name=o.name)})))
+    elif c == "approvals":
+        out(g("/api/approvals?status=pending") if o.act == "list" else call("POST", f"/api/approvals/{o.id}", {"approve": o.act == "approve"}))
+    elif c == "job":
+        out(g(f"/api/jobs/{o.id}"))
+    elif c == "cancel":
+        out(call("POST", f"/api/jobs/{o.id}/cancel", {}))
+    elif c == "module":
+        if o.act == "register":
+            out(call("POST", "/api/modules", {"manifest": json.loads(pathlib.Path(o.manifest).read_text()), **opt(url=o.url)}))
+        elif o.act == "rollback":
+            out(call("POST", "/api/module-rollback", {}))
+        else:
+            out(call("POST", f"/api/modules/{o.id}/{o.act}", {}))
+    elif c == "backup":
+        out(g("/api/backups") if o.act == "list" else call("POST", "/api/backups" + (f"/{o.name}/verify" if o.act == "verify" else ""), {}))
+    elif c == "key":
+        out(g("/api/keys") if o.act == "list" else call("POST", "/api/keys", {"name": o.name, "role": o.role}) if o.act == "create" else call("DELETE", f"/api/keys/{o.id}"))
+    elif c == "set":
+        try:
+            v = json.loads(o.value)
+        except ValueError:
+            v = o.value
+        call("PATCH", "/api/settings", {o.key: v})
+        print(f"{o.key} = {v}")
+    elif c == "provider":
+        f = opt(base_url=o.base_url)
+        if o.key_stdin:
+            f["api_key"] = sys.stdin.readline().strip()
+        elif o.key or o.act == "add" and o.kind == "nvidia":
+            import getpass
+            f["api_key"] = getpass.getpass("API 키(화면에 보이지 않음): ").strip()
+        if o.act in ("kinds", "list"):
+            out(g("/api/providers" + ("/kinds" if o.act == "kinds" else "")))
+        elif o.act == "add":
+            out(call("POST", "/api/providers", {**opt(id=o.id, name=o.name, allow_local=o.allow_local), "kind": o.kind, "fields": f, "save_anyway": o.save_anyway}))
+        elif not o.id:
+            sys.exit("공급자 ID 가 필요합니다")
+        elif o.act == "test":
+            out(call("POST", "/api/providers/test", {"provider_id": o.id}))
+        elif o.act == "set":
+            out(call("PATCH", f"/api/providers/{o.id}", {**opt(name=o.name, allow_local=o.allow_local, fields=f or None, enabled=True if o.enable else False if o.disable else None), "save_anyway": o.save_anyway}))
+        else:
+            out(call("DELETE", f"/api/providers/{o.id}" + (f"?reassign={o.reassign}" if o.reassign else "")))
+    elif c == "llm":
+        out(g("/api/llm") if o.act == "list" else call("POST", "/api/llm/refresh", {}) if o.act == "refresh" else call("POST", "/api/llm/evidence", {"model_id": o.model, "evidence_url": o.url or "", **opt(checked_by=o.by)}) if o.act == "evidence" else job(call("POST", "/api/llm/probe", opt(model_id=o.model))))
+    elif c == "dataset":
+        out(call("POST", "/api/datasets", {**json.loads(pathlib.Path(o.file).read_text()), "approve": o.approve}))
+    elif c == "benchmark-devices":
+        out(job(call("POST", "/api/compute/benchmark", {})))
+
+
+if __name__ == "__main__":
+    main()
